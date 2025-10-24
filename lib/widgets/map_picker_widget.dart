@@ -25,6 +25,9 @@ class MapPickerWidget extends StatefulWidget {
   /// Whether to show the address search field
   final bool showAddressSearch;
   
+  /// Whether to show zoom control buttons
+  final bool showZoomControls;
+  
   /// Custom marker widget
   final Widget? markerWidget;
   
@@ -60,6 +63,7 @@ class MapPickerWidget extends StatefulWidget {
     this.initialZoom = 12.0,
     this.searchManager,
     this.showAddressSearch = true,
+    this.showZoomControls = true,
     this.markerWidget,
     this.mapController,
     this.tileUrlTemplate,
@@ -172,6 +176,46 @@ class _MapPickerWidgetState extends State<MapPickerWidget>
     return 15.0;
   }
 
+  void _zoomIn() {
+    final currentZoom = _mapController.camera.zoom;
+    final newZoom = (currentZoom + 1).clamp(widget.minZoom, widget.maxZoom);
+    _mapController.move(_mapController.camera.center, newZoom);
+  }
+
+  void _zoomOut() {
+    final currentZoom = _mapController.camera.zoom;
+    final newZoom = (currentZoom - 1).clamp(widget.minZoom, widget.maxZoom);
+    _mapController.move(_mapController.camera.center, newZoom);
+  }
+
+  Widget _buildZoomControls() {
+    return Positioned(
+      right: 16,
+      bottom: 100,
+      child: Column(
+        children: [
+          FloatingActionButton(
+            mini: true,
+            heroTag: "zoom_in",
+            onPressed: _zoomIn,
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black87,
+            child: const Icon(Icons.add),
+          ),
+          const SizedBox(height: 8),
+          FloatingActionButton(
+            mini: true,
+            heroTag: "zoom_out", 
+            onPressed: _zoomOut,
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black87,
+            child: const Icon(Icons.remove),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildDefaultMarker() {
     return Container(
       decoration: BoxDecoration(
@@ -235,13 +279,19 @@ class _MapPickerWidgetState extends State<MapPickerWidget>
             ),
           ),
         Expanded(
-          child: FlutterMap(
-            mapController: _mapController,
-            options: _buildMapOptions(),
+          child: Stack(
             children: [
-              _buildTileLayer(),
-              if (_currentMarker != null)
-                MarkerLayer(markers: [_currentMarker!]),
+              FlutterMap(
+                mapController: _mapController,
+                options: _buildMapOptions(),
+                children: [
+                  _buildTileLayer(),
+                  if (_currentMarker != null)
+                    MarkerLayer(markers: [_currentMarker!]),
+                ],
+              ),
+              if (widget.showZoomControls && widget.interactive)
+                _buildZoomControls(),
             ],
           ),
         ),
