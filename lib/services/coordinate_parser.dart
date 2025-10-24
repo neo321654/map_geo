@@ -106,7 +106,7 @@ class CoordinateParser {
   /// Parse DMS format (e.g., "55°45'21"N, 37°37'02"E")
   static LatLng? _parseDMS(String input) {
     final dmsPattern = RegExp(
-      r'(\d+)[°\s]+(\d+)[\\s]+(\d+(?:\.\d+)?)[\"″\s]*([NSEW]?)',
+      r'(\d+)[°\s]+(\d+)[\x27\s]+(\d+(?:\.\d+)?)["\s]*([NSEW]?)',
       caseSensitive: false,
     );
     
@@ -125,7 +125,7 @@ class CoordinateParser {
   /// Parse DDM format (e.g., "55°45.35'N, 37°37.04'E")
   static LatLng? _parseDDM(String input) {
     final ddmPattern = RegExp(
-      r'(\d+)[°\s]+(\d+(?:\.\d+)?)[\\s]*([NSEW]?)',
+      r'(\d+)[°\s]+(\d+(?:\.\d+)?)[\x27\s]*([NSEW]?)',
       caseSensitive: false,
     );
     
@@ -274,12 +274,12 @@ class CoordinateParser {
   }
   
   static bool _isDMS(String input) {
-    return RegExp(r'\d+[°\s]+\d+[\\s]+\d+(?:\.\d+)?[\"″\s]*[NSEW]?',
+    return RegExp(r'\d+[°\s]+\d+[\x27\s]+\d+(?:\.\d+)?["\s]*[NSEW]?',
                   caseSensitive: false).hasMatch(input);
   }
   
   static bool _isDDM(String input) {
-    return RegExp(r'\d+[°\s]+\d+(?:\.\d+)?[\\s]*[NSEW]?',
+    return RegExp(r'\d+[°\s]+\d+(?:\.\d+)?[\x27\s]*[NSEW]?',
                   caseSensitive: false).hasMatch(input);
   }
   
