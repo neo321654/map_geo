@@ -10,6 +10,9 @@ class MapPickerWidget extends StatefulWidget {
   /// Callback when a location is selected
   final Function(LatLng, SearchSuggestion?) onLocationSelected;
   
+  /// Callback when reverse geocoding starts
+  final VoidCallback? onReverseGeocodingStarted;
+  
   /// Initial center position for the map
   final LatLng initialCenter;
   
@@ -52,6 +55,7 @@ class MapPickerWidget extends StatefulWidget {
   const MapPickerWidget({
     super.key,
     required this.onLocationSelected,
+    this.onReverseGeocodingStarted,
     this.initialCenter = const LatLng(55.7558, 37.6173), // Moscow
     this.initialZoom = 12.0,
     this.searchManager,
@@ -109,11 +113,22 @@ class _MapPickerWidgetState extends State<MapPickerWidget>
     super.dispose();
   }
 
-  void _onMapTap(TapPosition tapPosition, LatLng position) {
+  void _onMapTap(TapPosition tapPosition, LatLng position) async {
     if (!widget.interactive) return;
     
     _setMarkerPosition(position);
-    widget.onLocationSelected(position, null);
+    
+    // Notify that reverse geocoding is starting
+    widget.onReverseGeocodingStarted?.call();
+    
+    // Perform reverse geocoding to get address
+    try {
+      final suggestion = await _searchManager.reverseGeocode(position);
+      widget.onLocationSelected(position, suggestion);
+    } catch (e) {
+      // If reverse geocoding fails, just use coordinates
+      widget.onLocationSelected(position, null);
+    }
   }
 
   void _onAddressSelected(LatLng position, SearchSuggestion? suggestion) {

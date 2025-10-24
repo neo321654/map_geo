@@ -15,25 +15,57 @@ class LocationPickerPage extends StatefulWidget {
 class _LocationPickerPageState extends State<LocationPickerPage> {
   LatLng? _selectedLocation;
   SearchSuggestion? _selectedSuggestion;
+  bool _isReverseGeocoding = false;
 
   void _onLocationSelected(LatLng location, SearchSuggestion? suggestion) {
     setState(() {
       _selectedLocation = location;
       _selectedSuggestion = suggestion;
+      _isReverseGeocoding = false;
     });
     
     // Show selected location info
     _showLocationInfo(location, suggestion);
   }
+  
+  void _onReverseGeocodingStarted() {
+    setState(() {
+      _isReverseGeocoding = true;
+    });
+  }
 
   void _showLocationInfo(LatLng location, SearchSuggestion? suggestion) {
-    final locationText = suggestion?.displayName ?? 
-        '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}';
+    String locationText;
+    String detailText = '';
+    
+    if (suggestion != null) {
+      locationText = suggestion.displayName;
+      if (suggestion.city != null || suggestion.country != null) {
+        final parts = <String>[];
+        if (suggestion.city != null) parts.add(suggestion.city!);
+        if (suggestion.country != null) parts.add(suggestion.country!);
+        detailText = parts.join(', ');
+      }
+    } else {
+      locationText = 'Coordinates: ${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}';
+    }
     
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Selected: $locationText'),
-        duration: const Duration(seconds: 2),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Selected Location:',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            Text(locationText),
+            if (detailText.isNotEmpty) Text(detailText),
+          ],
+        ),
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -54,11 +86,35 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
             ),
         ],
       ),
-      body: MapPickerWidget(
-        onLocationSelected: _onLocationSelected,
-        initialCenter: const LatLng(55.7558, 37.6173), // Moscow
-        initialZoom: 12.0,
-        showAddressSearch: true,
+      body: Stack(
+        children: [
+          MapPickerWidget(
+            onLocationSelected: _onLocationSelected,
+            onReverseGeocodingStarted: _onReverseGeocodingStarted,
+            initialCenter: const LatLng(55.7558, 37.6173), // Moscow
+            initialZoom: 12.0,
+            showAddressSearch: true,
+          ),
+          if (_isReverseGeocoding)
+            Container(
+              color: Colors.black.withOpacity(0.3),
+              child: const Center(
+                child: Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(width: 16),
+                        Text('Getting address...'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       floatingActionButton: _selectedLocation != null
           ? FloatingActionButton.extended(
@@ -73,7 +129,6 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
   void _confirmLocation() {
     if (_selectedLocation == null) return;
     
-    // In a real app, save the location or navigate back with result
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -82,17 +137,48 @@ class _LocationPickerPageState extends State<LocationPickerPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Coordinates: ${_selectedLocation!.latitude.toStringAsFixed(5)}, ${_selectedLocation!.longitude.toStringAsFixed(5)}'),
             if (_selectedSuggestion != null) ...[
-              const SizedBox(height: 8),
-              Text('Address: ${_selectedSuggestion!.displayName}'),
+              const Text(
+                'Address:',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(_selectedSuggestion!.displayName),
+              const SizedBox(height: 12),
+              if (_selectedSuggestion!.city != null) ...[
+                Text('City: ${_selectedSuggestion!.city}'),
+                const SizedBox(height: 4),
+              ],
+              if (_selectedSuggestion!.country != null) ...[
+                Text('Country: ${_selectedSuggestion!.country}'),
+                const SizedBox(height: 8),
+              ],
             ],
+            const Text(
+              'Coordinates:',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text('${_selectedLocation!.latitude.toStringAsFixed(6)}, ${_selectedLocation!.longitude.toStringAsFixed(6)}'),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              // Here you would save the location in a real app
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Location saved successfully!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            child: const Text('Save'),
           ),
         ],
       ),

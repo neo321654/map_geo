@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 import '../models/search_suggestion.dart';
 import '../models/location_search_state.dart';
 import '../models/address_search_config.dart';
@@ -125,6 +126,16 @@ class LocationSearchManagerImpl extends LocationSearchManager {
   }
 
   @override
+  Future<SearchSuggestion?> reverseGeocode(LatLng coordinates) async {
+    try {
+      return await _geocodingService.reverseGeocode(coordinates);
+    } catch (e) {
+      // Log error in production app
+      return null;
+    }
+  }
+
+  @override
   void dispose() {
     _debounceTimer?.cancel();
     _geocodingService.dispose();
@@ -165,6 +176,11 @@ class CachedLocationSearchManager extends LocationSearchManagerImpl {
     if (state.currentQuery == query) {
       clearSuggestions();
     }
+  }
+  
+  @override
+  Future<SearchSuggestion?> reverseGeocode(LatLng coordinates) async {
+    return _cachedService.reverseGeocode(coordinates);
   }
 }
 

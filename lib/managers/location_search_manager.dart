@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
 import '../models/search_suggestion.dart';
 import '../models/location_search_state.dart';
 export 'location_search_manager_impl.dart';
@@ -27,6 +28,9 @@ abstract class LocationSearchManager extends ChangeNotifier {
   
   /// Cancel any pending search requests
   void cancelPendingRequests();
+  
+  /// Reverse geocode coordinates to get address
+  Future<SearchSuggestion?> reverseGeocode(LatLng coordinates);
 }
 
 // Export the implementation
